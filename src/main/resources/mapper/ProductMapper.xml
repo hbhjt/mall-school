@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mall.mall_demo.mapper.ProductMapper">
+
+    <resultMap id="ProductResultMap" type="com.mall.mall_demo.entity.Product">
+        <id     property="id"            column="id"/>
+        <result property="name"          column="name"/>
+        <result property="subTitle"      column="sub_title"/>
+        <result property="description"   column="description"/>
+        <result property="mainImage"     column="main_image"/>
+        <result property="price"         column="price"/>
+        <result property="stock"         column="stock"/>
+        <result property="status"        column="status"/>
+        <result property="categoryId"    column="category_id"/>
+        <result property="merchantId"    column="merchant_id"/>
+        <result property="isNew"         column="is_new"/>
+        <result property="discountPrice" column="discount_price"/>
+        <result property="discountStart" column="discount_start"/>
+        <result property="discountEnd"   column="discount_end"/>
+        <result property="createTime"    column="create_time"/>
+        <result property="updateTime"    column="update_time"/>
+    </resultMap>
+
+    <!-- 新增商品 -->
+    <insert id="insert" parameterType="com.mall.mall_demo.entity.Product" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_product
+        (name, sub_title, description, main_image, price, stock, status, category_id,
+         merchant_id, is_new, discount_price, discount_start, discount_end,
+         create_time, update_time)
+        VALUES
+            (#{name}, #{subTitle}, #{description}, #{mainImage}, #{price}, #{stock}, 1, #{categoryId},
+             #{merchantId}, #{isNew}, #{discountPrice}, #{discountStart}, #{discountEnd},
+             NOW(), NOW())
+    </insert>
+
+    <!-- 更新商品（动态） -->
+    <update id="update" parameterType="com.mall.mall_demo.entity.Product">
+        UPDATE t_product
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="subTitle != null">sub_title = #{subTitle},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="mainImage != null">main_image = #{mainImage},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="isNew != null">is_new = #{isNew},</if>
+            <if test="discountPrice != null">discount_price = #{discountPrice},</if>
+            <if test="discountStart != null">discount_start = #{discountStart},</if>
+            <if test="discountEnd != null">discount_end = #{discountEnd},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="ProductResultMap">
+        SELECT *
+        FROM t_product
+        WHERE id = #{id}
+          AND status = 1
+    </select>
+
+    <!-- 逻辑下架 -->
+    <update id="logicDelete">
+        UPDATE t_product
+        SET status = 0,
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 用户端商品列表 -->
+    <select id="selectList" resultMap="ProductResultMap">
+        SELECT *
+        FROM t_product
+        <where>
+            status = 1
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%')
+                OR sub_title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="categoryId != null">
+                AND category_id = #{categoryId}
+            </if>
+            <if test="isNew != null">
+                AND is_new = #{isNew}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <!-- 扣减库存：基础版（并发场景可以再优化） -->
+    <update id="decreaseStock">
+        UPDATE t_product
+        SET stock = stock - #{num},
+            update_time = NOW()
+        WHERE id = #{productId}
+          AND stock >= #{num}
+    </update>
+
+
+    <!-- 新品推荐：简单按 create_time + is_new -->
+    <select id="selectNewList" resultMap="ProductResultMap">
+        SELECT *
+        FROM t_product
+        WHERE status = 1
+          AND is_new = 1
+        ORDER BY create_time DESC
+            LIMIT #{limit}
+    </select>
+
+    <!-- 商家自己的商品 -->
+    <select id="selectByMerchant" resultMap="ProductResultMap">
+        SELECT *
+        FROM t_product
+        WHERE merchant_id = #{merchantId}
+        ORDER BY create_time DESC
+            LIMIT #{offset}, #{pageSize}
+    </select>
+
+</mapper>

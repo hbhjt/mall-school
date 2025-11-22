@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mall.mall_demo.mapper.OrderMapper">
+
+    <resultMap id="OrderResultMap" type="com.mall.mall_demo.entity.Order">
+        <id     property="id"           column="id"/>
+        <result property="orderNo"      column="order_no"/>
+        <result property="userId"       column="user_id"/>
+        <result property="totalAmount"  column="total_amount"/>
+        <result property="payAmount"    column="pay_amount"/>
+        <result property="status"       column="status"/>
+        <result property="payTime"      column="pay_time"/>
+        <result property="receiverName" column="receiver_name"/>
+        <result property="receiverPhone" column="receiver_phone"/>
+        <result property="receiverAddress" column="receiver_address"/>
+        <result property="remark"       column="remark"/>
+        <result property="isDeleted"    column="is_deleted"/>
+        <result property="createTime"   column="create_time"/>
+        <result property="updateTime"   column="update_time"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.mall.mall_demo.entity.Order" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_order
+        (order_no, user_id, total_amount, pay_amount, status, pay_time,
+         receiver_name, receiver_phone, receiver_address, remark,
+         is_deleted, create_time, update_time)
+        VALUES
+            (#{orderNo}, #{userId}, #{totalAmount}, #{payAmount}, #{status}, #{payTime},
+             #{receiverName}, #{receiverPhone}, #{receiverAddress}, #{remark},
+             #{isDeleted}, NOW(), NOW())
+    </insert>
+
+    <select id="selectByOrderNoAndUser" resultMap="OrderResultMap">
+        SELECT *
+        FROM t_order
+        WHERE order_no = #{orderNo}
+          AND user_id = #{userId}
+          AND is_deleted = 0
+            LIMIT 1
+    </select>
+
+    <select id="selectByUser" resultMap="OrderResultMap">
+        SELECT *
+        FROM t_order
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <update id="logicDelete">
+        UPDATE t_order
+        SET is_deleted = 1,
+            update_time = NOW()
+        WHERE order_no = #{orderNo}
+          AND user_id = #{userId}
+    </update>
+
+</mapper>
